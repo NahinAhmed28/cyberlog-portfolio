@@ -580,10 +580,12 @@ section[id], header[id] { scroll-margin-top: 68px; }
    The person in the film sits right of centre, so the copy always stays in the left column. */
 .cl-hero--video-bg {
     display: flex;
-    align-items: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding-top: 7rem;
+    /* Copy sits level with the face, above the name caption in the film's lower-left corner. */
+    align-items: flex-start;
+    /* The page already starts below the fixed navigation bar (about 3.5rem). */
+    min-height: calc(100vh - 3.5rem);
+    min-height: calc(100svh - 3.5rem);
+    padding-top: max(4rem, 18svh);
     padding-bottom: 4rem;
     background: #000;
     isolation: isolate;
@@ -647,7 +649,7 @@ section[id], header[id] { scroll-margin-top: 68px; }
     margin-bottom: clamp(.4rem, 1.2vw, 1rem) !important;
 }
 .cl-hero--video-bg .lead {
-    font-size: clamp(.72rem, 1.3vw, 1.2rem);
+    font-size: clamp(.72rem, .5rem + .8vw, 1.2rem);
     line-height: 1.5;
     color: rgba(255, 255, 255, .92) !important;
     margin-bottom: clamp(.6rem, 1.8vw, 1.5rem) !important;
@@ -667,7 +669,7 @@ section[id], header[id] { scroll-margin-top: 68px; }
     .cl-hero--video-bg {
         min-height: auto;
         aspect-ratio: 4 / 3;
-        padding-top: 5rem;
+        padding-top: 2rem;
         padding-bottom: 2rem;
     }
     .cl-hero--video-bg .cl-hero-copy-left {
@@ -677,7 +679,7 @@ section[id], header[id] { scroll-margin-top: 68px; }
 @media (max-width: 575.98px) {
     .cl-hero--video-bg {
         aspect-ratio: 1 / 1;
-        padding-top: 4.5rem;
+        padding-top: 1.25rem;
         padding-bottom: 1.25rem;
     }
     .cl-hero--video-bg .cl-hero-copy-left {
