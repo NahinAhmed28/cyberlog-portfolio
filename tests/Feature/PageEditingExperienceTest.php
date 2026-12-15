@@ -40,8 +40,13 @@ class PageEditingExperienceTest extends TestCase
         $this->loginAdmin();
         foreach (Page::where('kind', 'page')->get() as $page) {
             $response = $this->get(route('admin.pages.show', $page))->assertOk()->assertSee('Images, videos & logos', false);
-            $response->assertViewHas('pageMedia', fn ($media) => count($media) > 0);
-            $response->assertSee('Choose from media library')->assertSee('Edit menus & submenus', false);
+            // Site-wide media (logo, favicon) is listed on Home only; content the page no longer shows is not listed.
+            $response->assertViewHas('pageMedia', fn ($media) => $page->slug !== 'home' || count($media) > 0);
+            foreach ($response->viewData('pageMedia') as $item) {
+                $this->assertFalse(str_starts_with($item['category'], 'Earlier layouts'), $page->slug);
+                $this->assertTrue($page->slug === 'home' || ! str_starts_with($item['category'], 'Shared website content'), $page->slug);
+            }
+            $response->assertSee(count($response->viewData('pageMedia')) ? 'Choose from media library' : 'This page has no images or videos of its own')->assertSee('Edit menus & submenus', false);
         }
     }
 

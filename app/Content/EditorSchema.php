@@ -14,7 +14,7 @@ class EditorSchema
     /** Values rendered into the browser tab or the meta description. */
     public const SEO_ANCHOR = 'seo-settings';
 
-    public const SEO_GROUP = 'Page settings';
+    public const SEO_GROUP = 'SEO settings';
 
     /** Fields the current template never reads: kept editable under the module's own name. */
     public const UNPLACED_ANCHOR = 'other';
@@ -50,9 +50,11 @@ class EditorSchema
             } : $this->label($key, $field, $repeatable);
             $field['label'] = $field['editor_label'] = $label;
             $field['anchor'] = $seo ? self::SEO_ANCHOR : ($section['anchor'] ?? self::UNPLACED_ANCHOR);
-            $field['editor_group'] = $seo ? self::SEO_GROUP : ($section['title'] ?? $moduleTitle);
+            // A module may split one website section into separately edited parts (for example a
+            // calculator's text and its pricing settings), each with its own labelled panels.
+            $field['editor_group'] = $seo ? self::SEO_GROUP : ($field['editor_panel'] ?? $section['title'] ?? $moduleTitle);
             $field['editor_used'] = $seo || $section !== null;
-            $field['help'] = match (true) {
+            $field['help'] = $field['editor_help'] ?? match (true) {
                 $seo => 'Used for the browser tab and search results unless the page\'s SEO settings override it. '.$label.'.',
                 $section === null => 'Part of '.$moduleTitle.'. '.$label.'.',
                 default => 'Appears in the '.$section['title'].' section on the website. '.$label.'.',
@@ -108,8 +110,17 @@ class EditorSchema
         return $fields;
     }
 
+    /** The URL-safe key of a field's editor part, or null when the field has none. */
+    public static function partKey(array $field): ?string
+    {
+        return isset($field['editor_part']) ? Str::slug($field['editor_part']) : null;
+    }
+
     private function label(string $key, array $field, bool $repeatable): string
     {
+        if (isset($field['editor_label'])) {
+            return $field['editor_label'];
+        }
         $label = app(PageEditor::class)->label($field, $key);
         if ($field['type'] === 'url') {
             return 'Link destination';

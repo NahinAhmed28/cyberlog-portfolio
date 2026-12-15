@@ -85,12 +85,11 @@ class PageAdministrationTest extends TestCase
             'size' => filesize(public_path('assets/video/career.mp4')),
             'is_uploaded' => false,
         ]);
+        // The video is the hero background: it covers the section behind the text and loops silently.
         $this->get('/career')->assertOk()
-            ->assertSee('<video controls', false)
             ->assertSee('assets/video/career.mp4')
-            ->assertSeeInOrder(['cl-hero--video-top', 'cl-hero-film', '<video controls', 'cl-hero-copy-below', '<h1'], false)
-            ->assertSee('autoplay data-autoplay-with-sound', false)
-            ->assertDontSee('autoplay muted', false)
+            ->assertSeeInOrder(['cl-hero--video-bg', 'cl-hero-film', '<video autoplay muted loop playsinline', 'cl-hero-film-shade', 'cl-hero-copy-over', '<h1', 'data-hero-sound'], false)
+            ->assertDontSee('<video controls', false)
             ->assertSee('preload="auto"', false);
         $this->get('/admin/pages/career')->assertOk()->assertSee('hero_video');
         $entry = ContentEntry::forModule('page_career')->newQuery()->firstOrFail();
@@ -100,7 +99,7 @@ class PageAdministrationTest extends TestCase
             'media_value' => 'storage/media/career.webm',
             'version' => $entry->editVersion(),
         ])->assertSessionHasNoErrors()->assertRedirect();
-        $this->get('/career')->assertOk()->assertSee('<video controls', false)
+        $this->get('/career')->assertOk()->assertSee('<video autoplay muted loop', false)
             ->assertSee('storage/media/career.webm')
             ->assertDontSee('assets/video/career.mp4');
     }

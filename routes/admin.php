@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\PageBlockController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProfileController;
-use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +35,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/content/{module}', [ContentController::class, 'store'])->name('content.store');
     Route::get('/content/{module}/{id}/edit', [ContentController::class, 'edit'])->whereNumber('id')->name('content.edit');
     Route::put('/content/{module}/{id}', [ContentController::class, 'update'])->whereNumber('id')->name('content.update');
+    Route::put('/content/{module}/{id}/title', [ContentController::class, 'title'])->whereNumber('id')->name('content.title');
     Route::delete('/content/{module}/{id}', [ContentController::class, 'destroy'])->whereNumber('id')->name('content.destroy');
     Route::post('/content/{module}/{id}/restore', [ContentController::class, 'restore'])->whereNumber('id')->name('content.restore');
     Route::get('/media', [MediaController::class, 'index'])->name('media.index');
@@ -43,8 +43,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::delete('/media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('/settings', [SiteSettingController::class, 'edit'])->name('settings.edit');
-    Route::put('/settings', [SiteSettingController::class, 'update'])->name('settings.update');
     Route::get('/inquiries/export', [InquiryController::class, 'export'])->name('inquiries.export');
     Route::delete('/inquiries/{id}', [InquiryController::class, 'destroy'])->whereNumber('id')->name('inquiries.destroy');
     Route::get('/inquiries', [InquiryController::class, 'index'])->name('inquiries.index');

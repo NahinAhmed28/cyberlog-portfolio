@@ -10,27 +10,13 @@ php artisan cms:repair-media
 php artisan cms:repair-media --apply
 ```
 
-The new migrations extend inquiries, add Site settings, and map existing pages to ordered section references. They retain existing content records and templates. No production content should be reseeded. The upload route provides a fallback for `storage/uploads/...` when symlinks are unavailable; the public disk must be writable and the server must route missing files to Laravel.
+The new migrations extend inquiries and map existing pages to ordered section references. They retain existing content records and templates. No production content should be reseeded. The upload route provides a fallback for `storage/uploads/...` when symlinks are unavailable; the public disk must be writable and the server must route missing files to Laravel.
 
 The repair command is a dry run unless `--apply` is provided. It repairs only an unambiguous matching filename found on disk and records content changes in the audit table. Files absent from the server cannot be reconstructed: restore them from backup or select/upload a replacement. The workspace scan found zero broken references; the production-only jaago record is not present locally.
 
-## Mail
+## Contact messages
 
-Use the existing mail configuration, with actual SMTP credentials supplied on the server:
-
-```dotenv
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtp
-MAIL_HOST=smtp.your-provider.example
-MAIL_PORT=587
-MAIL_USERNAME=your-smtp-user
-MAIL_PASSWORD=your-smtp-password
-MAIL_FROM_ADDRESS=info@cyberlog.bd
-MAIL_FROM_NAME="Cyberlog Limited"
-INQUIRY_NOTIFICATION_EMAIL=info@cyberlog.bd
-```
-
-Use `MAIL_SCHEME=smtps` and port 465 if your provider requires implicit TLS. The recipient can be overridden in Admin > Site settings. Run `php artisan config:clear` after changing environment values. Notifications send synchronously: no queue worker is required. A saved inquiry remains available in the admin if SMTP fails, and the visitor sees a message explaining this. `notified_at` indicates transport acceptance, not guaranteed inbox delivery. Local tests fake SMTP; a production delivery test is still required. A log mailer does not deliver email externally.
+Contact form submissions are saved to Admin > Inquiries only, where they can be read, given a status and internal notes, exported or deleted. No email is sent, so no SMTP configuration is required for the contact form. The `notified_at` column is kept for older records.
 
 ## Editing
 
@@ -42,4 +28,4 @@ Legacy section copies intentionally reference the same content records; editing 
 
 ## Verification
 
-Automated coverage includes persistence and notifications, SMTP failure, validation, spam limiting, inquiry administration/CSV, uploads without symlinks, media selection, menu insertion/reordering, dynamic services, section controls, and unchanged legacy rendering after migration. A static snapshot test predating the existing Career video migration still expects a Play Video link and fails; the migration-specific parity test passes. Desktop/mobile visual browser verification was unavailable in this environment. Real SMTP delivery and the production jaago upload need verification on the target server.
+Automated coverage includes inquiry persistence (without email), validation, spam limiting, inquiry administration/CSV, uploads without symlinks, media selection, menu insertion/reordering, dynamic services, section controls, and unchanged legacy rendering after migration. A static snapshot test predating the existing Career video migration still expects a Play Video link and fails; the migration-specific parity test passes. Desktop/mobile visual browser verification was unavailable in this environment. The production jaago upload needs verification on the target server.

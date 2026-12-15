@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Content\PageComposition;
-use App\Mail\InquiryNotification;
 use App\Models\ContentEntry;
 use App\Models\Inquiry;
 use App\Models\NavigationItem;
@@ -12,7 +11,6 @@ use App\Models\PageBlock;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -29,25 +27,22 @@ class WebsiteWorkflowTest extends TestCase
         $this->actingAs($user);
     }
 
-    public function test_contact_saves_and_notifies_with_reply_to_and_handles_transport_failure(): void
+    public function test_contact_saves_the_message_for_the_admin_without_sending_email(): void
     {
         Mail::fake();
         $data = ['name' => 'Visitor', 'company' => 'Example', 'email' => 'visitor@example.com', 'phone' => '+123', 'service' => 'VAPT', 'message' => 'Please contact me', 'website' => ''];
-        $this->from('/contact')->post('/contact', $data)->assertRedirect('/contact')->assertSessionHas('contact_status');
+        $this->from('/contact')->post('/contact', $data)->assertRedirect('/contact')->assertSessionHas('contact_status')->assertSessionMissing('contact_error');
         $inquiry = Inquiry::firstOrFail();
-        $this->assertNotNull($inquiry->notified_at);
+        $this->assertSame('Please contact me', $inquiry->message);
+        $this->assertSame('new', $inquiry->status);
+        $this->assertNull($inquiry->notified_at);
         $this->assertSame(url('/contact'), $inquiry->page_url);
-        Mail::assertSent(InquiryNotification::class, function ($mail) {
-            $mail->build();
+        Mail::assertNothingSent();
 
-            return $mail->hasTo('info@cyberlog.bd') && $mail->hasReplyTo('visitor@example.com') && str_contains($mail->render(), 'Please contact me');
-        });
-        Mail::swap(\Mockery::mock(Mailer::class, function ($mock) {
-            $mock->shouldReceive('to')->andThrow(new \RuntimeException('SMTP unavailable'));
-        }));
-        $this->post('/contact', $data)->assertSessionHas('contact_error');
-        $this->assertSame(2, Inquiry::count());
-        $this->assertNull(Inquiry::latest('id')->first()->notified_at);
+        $this->admin();
+        $this->get('/admin/inquiries')->assertOk()->assertSee('Visitor');
+        $this->get('/admin/inquiries/'.$inquiry->id)->assertOk()->assertSee('Please contact me')->assertDontSee('Email notification');
+        $this->get('/admin/settings')->assertNotFound();
     }
 
     public function test_contact_rejects_spam_and_invalid_input_and_limits_requests(): void

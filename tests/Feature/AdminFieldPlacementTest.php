@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Content\EditorSchema;
 use App\Content\PageComposition;
+use App\Content\PageEditor;
 use App\Models\ContentEntry;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -62,7 +63,8 @@ class AdminFieldPlacementTest extends TestCase
                 foreach ($group as $section) {
                     $module = $section->key;
                     $fields = collect(app(EditorSchema::class)->fields($module, config('content_modules.'.$module.'.fields'), $source))
-                        ->where('anchor', $section->editor_anchor)->all();
+                        ->where('anchor', $section->editor_anchor)
+                        ->filter(fn ($field) => EditorSchema::partKey($field) === $section->editor_part)->all();
                     $this->assertNotEmpty($fields, $page->slug.' / '.$module.' has an empty editor scope.');
                     foreach ($fields as $key => $field) {
                         $this->assertArrayNotHasKey($key, $seen[$module] ?? [], $page->slug.' / '.$module.'.'.$key.' appears in two sections.');
@@ -70,7 +72,7 @@ class AdminFieldPlacementTest extends TestCase
                         $this->assertNestedCategory($field, $field['editor_group'], $field['anchor']);
                     }
                     $entry = $section->contents->whereNull('deleted_at')->first();
-                    $parameters = [$module, 'page' => $page->slug, 'section_anchor' => $section->editor_anchor];
+                    $parameters = [$module, 'page' => $page->slug, 'section_anchor' => $section->editor_anchor, 'section_part' => $section->editor_part];
                     if ($entry) {
                         $parameters[] = $entry->id;
                     }
@@ -85,7 +87,14 @@ class AdminFieldPlacementTest extends TestCase
                 }
             }
             foreach ($sections as $section) {
-                $expected = array_keys(config('content_modules.'.$section->key.'.fields'));
+                // Every field the website renders is editable; content it no longer renders is not offered,
+                // and the site-wide header and footer are edited from the Home page only.
+                $schema = app(EditorSchema::class)->fields($section->key, config('content_modules.'.$section->key.'.fields'), $source);
+                $expected = array_keys(match (app(PageEditor::class)->group($section, $page)) {
+                    'Shared website content' => $page->slug === 'home' ? $schema : [],
+                    'Earlier layouts' => [],
+                    default => array_filter($schema, fn ($field) => $field['editor_used']),
+                });
                 $actual = array_keys($seen[$section->key] ?? []);
                 sort($expected);
                 sort($actual);
@@ -169,7 +178,7 @@ class AdminFieldPlacementTest extends TestCase
             ['career', 'page_career_w_items_2', 'item_0', 'why-cyberlog'],
             ['offensive-security', 'page_offensive_security_services', 'hero_image', 'hero'],
             ['offensive-security', 'page_offensive_security_services', 'cta_title', 'page-section-3'],
-            ['defensive-security', 'page_defensive_security_services_items', 'image', 'page-section-2'],
+            ['defensive-security', 'page_defensive_security_services_items', 'image', 'security-services'],
             ['our-team', 'team_units', 'title', 'teams'],
             ['vciso', 'vciso_hero_left_nodes', 'label', 'hero'],
         ];

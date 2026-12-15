@@ -30,18 +30,19 @@
     </div>
 </header>
 
-<section class="page-section cl-sg-section cl-sg-{{ $theme }}">
+<section class="page-section cl-sg-section cl-sg-{{ $theme }}" id="security-services">
     <div class="container">
         @foreach ($services as $service)
             <article class="cl-sg-row {{ $loop->even ? 'is-even' : '' }}">
                 <div class="cl-sg-copy">
-                    <span class="cl-sg-kicker">{{ $service['kicker'] }}</span>
+                    @if (! empty($service['kicker']))<span class="cl-sg-kicker">{{ $service['kicker'] }}</span>@endif
                     @php
                         $serviceTitleWords = preg_split('/\s+/', trim($service['title']), 2);
                     @endphp
                     <h2><span>{{ $serviceTitleWords[0] }}</span>{{ isset($serviceTitleWords[1]) ? ' ' . $serviceTitleWords[1] : '' }}</h2>
-                    <p>{{ $service['desc'] }}</p>
+                    @if (! empty($service['desc']))<p>{{ $service['desc'] }}</p>@endif
 
+                    @if (! empty($service['lead']) || ! empty($service['points']))
                     <div class="cl-sg-detail">
                         <strong>{{ $service['lead'] }}</strong>
                         <ul>
@@ -50,12 +51,15 @@
                             @endforeach
                         </ul>
                     </div>
+                    @endif
 
+                    @if (! empty($service['tags']))
                     <div class="cl-sg-tags">
                         @foreach ($service['tags'] as $tag)
                             <span>{{ $tag }}</span>
                         @endforeach
                     </div>
+                    @endif
                 </div>
 
                 <div class="cl-sg-visual {{ ! empty($service['image']) ? 'has-image' : '' }}" aria-label="{{ $service['title'] }}">
@@ -67,7 +71,7 @@
                             loading="lazy"
                             decoding="async">
                     @else
-                        <i class="fas {{ $service['icon'] }}"></i>
+                        <i class="fas {{ $service['icon'] ?: 'fa-shield-halved' }}" aria-hidden="true"></i>
                     @endif
                     <span>{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                 </div>

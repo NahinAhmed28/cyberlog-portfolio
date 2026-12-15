@@ -13,7 +13,7 @@
 @if($blocks->isNotEmpty() || $page->is_custom)
 @include('admin.pages.blocks')
 @else
-@foreach($sections->groupBy(fn($section) => app(\App\Content\PageEditor::class)->group($section, $page)) as $groupName => $group)
+@foreach($sections->groupBy(fn($section) => app(\App\Content\PageEditor::class)->group($section, $page))->toBase()->except('Earlier layouts') as $groupName => $group)
     @if($groupName !== 'Page content')<details class="mt-4"><summary class="text-muted mb-3">{{ $groupName }}</summary>@endif
     @foreach($group as $section)
         @php

@@ -1,24 +1,25 @@
 
 @php $isCentered = ! empty($centered); @endphp
 @php $noCenteredHeading = ! empty($noCenteredHeading); @endphp
-@php $hasVideoAbove = ! empty($videoAbove) && ! empty($heroVideo); @endphp
+@php $driveHeroVideo = ! empty($heroVideo) && str_starts_with($heroVideo, 'https://drive.google.com/'); @endphp
+@php $hasVideoBackground = (! empty($videoBackground) || ! empty($videoAbove)) && ! empty($heroVideo); @endphp
 <style>
     .cl-nav-cta.btn-xl {
     padding: 1rem 1.75rem;
     font-size: 1.25rem;
 }
 </style>
-<header class="cl-hero text-white {{ $hasVideoAbove ? 'cl-hero--video-top' : 'py-5' }}" id="hero">
-    @if ($hasVideoAbove)
-        <div class="container d-flex">
-            <div class="cl-hero-film">
-                @include('partials.hero-video')
-            </div>
+<header class="cl-hero text-white {{ $hasVideoBackground ? 'cl-hero--video-bg' : 'py-5' }}" id="hero">
+    @if ($hasVideoBackground)
+        {{-- The video fills the whole hero behind the text, cropped (never stretched) to keep its ratio. --}}
+        <div class="cl-hero-film">
+            @include('partials.hero-video', ['heroVideoBackground' => true])
         </div>
+        <div class="cl-hero-film-shade" aria-hidden="true"></div>
     @endif
-    <div class="container {{ $hasVideoAbove ? 'cl-hero-copy-below' : 'py-5' }}">
+    <div class="container {{ $hasVideoBackground ? 'cl-hero-copy-over' : 'py-5' }}">
         <div class="row align-items-center g-5 {{ $isCentered ? 'justify-content-center text-center' : '' }}">
-            <div class="{{ $hasVideoAbove ? 'col-12' : ($isCentered ? 'col-lg-9' : 'col-lg-7') }}">
+            <div class="{{ $hasVideoBackground ? 'col-lg-9 col-xl-8' : ($isCentered ? 'col-lg-9' : 'col-lg-7') }}">
                 @isset($eyebrow)
                     <p class="section-eyebrow mb-3 {{ $isCentered ? 'text-center' : '' }}">{{ $eyebrow }}</p>
                 @endisset
@@ -46,7 +47,7 @@
                 </div>
             </div>
 
-            @unless($isCentered || $hasVideoAbove)
+            @unless($isCentered || $hasVideoBackground)
                 <div class="col-lg-5 {{ empty($heroVideo) ? 'd-none d-lg-block' : '' }}">
                     @if (! empty($heroVideo))
                         <div class="ratio ratio-16x9 rounded overflow-hidden bg-dark">
@@ -62,4 +63,9 @@
             @endunless
         </div>
     </div>
+    @if ($hasVideoBackground && empty($driveHeroVideo))
+        <button type="button" class="cl-hero-sound" data-hero-sound aria-pressed="false">
+            <i class="fas fa-volume-xmark" aria-hidden="true"></i><span>Sound on</span>
+        </button>
+    @endif
 </header>

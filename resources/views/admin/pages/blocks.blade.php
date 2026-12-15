@@ -20,8 +20,15 @@
 @endforeach
 </div>
 @if($blocks->whereNotNull('deleted_at')->isNotEmpty())<details class="card mb-3"><summary class="card-header">Deleted sections (restore)</summary><div class="card-body">@foreach($blocks->whereNotNull('deleted_at') as $block)<form method="post" action="{{ route('admin.blocks.action', [$page, $block->id]) }}" class="mb-2">@csrf<input type="hidden" name="action" value="restore">{{ $block->title }} <button class="btn btn-sm btn-outline-primary">Restore</button></form>@endforeach</div></details>@endif
-<details class="card mb-3"><summary class="card-header">SEO settings</summary><form class="card-body" action="{{ route('admin.pages.seo', $page) }}" method="post">@csrf @method('PUT')<label class="form-label" for="seo-title">SEO page title</label><input id="seo-title" name="seo_title" value="{{ old('seo_title', $page->seo_title) }}" class="form-control mb-3"><label class="form-label" for="seo-description">SEO meta description</label><textarea id="seo-description" name="seo_description" class="form-control mb-3">{{ old('seo_description', $page->seo_description) }}</textarea><button class="btn btn-primary">Save SEO settings</button></form></details>
-@foreach($otherSections->groupBy('editor_category') as $category => $categorySections)
+@php($seoSections = $otherSections->where('editor_category', \App\Content\EditorSchema::SEO_GROUP))
+<details class="card mb-3"><summary class="card-header fw-semibold">SEO settings</summary><div class="card-body">
+<form action="{{ route('admin.pages.seo', $page) }}" method="post">@csrf @method('PUT')<label class="form-label" for="seo-title">SEO page title</label><input id="seo-title" name="seo_title" value="{{ old('seo_title', $page->seo_title) }}" class="form-control mb-3"><label class="form-label" for="seo-description">SEO meta description</label><textarea id="seo-description" name="seo_description" class="form-control mb-3">{{ old('seo_description', $page->seo_description) }}</textarea><button class="btn btn-primary">Save SEO settings</button></form>
+@if($seoSections->isNotEmpty())
+<h2 class="h6 mt-4">Default browser tab title</h2><p class="small text-muted">Used when the SEO page title above is empty.</p>
+@include('admin.pages.module-sections', ['moduleSections' => $seoSections])
+@endif
+</div></details>
+@foreach($otherSections->where('editor_category', '!=', \App\Content\EditorSchema::SEO_GROUP)->groupBy('editor_category') as $category => $categorySections)
 <details class="card mb-3"><summary class="card-header fw-semibold">{{ $category }}</summary><div class="card-body">
     @include('admin.pages.module-sections', ['moduleSections' => $categorySections])
 </div></details>

@@ -1,38 +1,32 @@
-/* Start the career video with audio, with an explicit play action if autoplay is blocked. */
+/* Background hero video (Career): keep it playing in a loop, muted, with an optional sound toggle. */
 (() => {
     const initialize = () => {
-        document.querySelectorAll('video[data-autoplay-with-sound]').forEach(video => {
-            let prompt = null;
-
-            const handleBlockedPlayback = error => {
-                // Codec/network errors belong to the native player, not the sound prompt.
-                if (error.name !== 'NotAllowedError' || !video.paused || prompt) return;
-
-                prompt = document.createElement('button');
-                prompt.type = 'button';
-                prompt.className = 'btn btn-primary cl-hero-video-sound';
-                prompt.textContent = 'Play with sound';
-                prompt.addEventListener('click', playWithSound);
-                video.insertAdjacentElement('afterend', prompt);
+        document.querySelectorAll('video[data-hero-background]').forEach(video => {
+            const hero = video.closest('header') || document;
+            const toggle = hero.querySelector('[data-hero-sound]');
+            const play = () => {
+                const playback = video.play();
+                if (playback && typeof playback.catch === 'function') playback.catch(() => {});
             };
 
-            const playWithSound = () => {
-                video.muted = false;
-                try {
-                    const playback = video.play();
-                    if (playback && typeof playback.catch === 'function') {
-                        playback.catch(handleBlockedPlayback);
-                    }
-                } catch (error) {
-                    handleBlockedPlayback(error);
-                }
-            };
+            video.muted = true;
+            video.loop = true;
+            // Some browsers pause background media in power-saving or after a tab switch; resume it.
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && video.paused) play(); });
+            // Autoplay can still be refused (data saver); start on the first interaction instead.
+            ['pointerdown', 'keydown', 'touchstart'].forEach(type => document.addEventListener(type, () => { if (video.paused) play(); }, { once: true, passive: true }));
+            play();
 
-            video.addEventListener('playing', () => {
-                if (prompt) prompt.remove();
-                prompt = null;
+            if (!toggle) return;
+            const label = toggle.querySelector('span');
+            const icon = toggle.querySelector('i');
+            toggle.addEventListener('click', () => {
+                video.muted = !video.muted;
+                if (!video.muted && video.paused) play();
+                toggle.setAttribute('aria-pressed', String(!video.muted));
+                if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
+                if (icon) icon.className = 'fas ' + (video.muted ? 'fa-volume-xmark' : 'fa-volume-high');
             });
-            playWithSound();
         });
     };
 

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Pages;
 
+use App\Content\ServiceGroupItems;
 use Database\Seeders\ContentSeeder;
 
 class DefensiveSecurityPageSeeder extends ContentSeeder
@@ -158,5 +159,7 @@ class DefensiveSecurityPageSeeder extends ContentSeeder
                 ],
             ],
         ]);
+        // Items keep their own copy of the catalogue text so they can be edited from this page.
+        ServiceGroupItems::backfill();
     }
 }

@@ -90,11 +90,63 @@ class PageEditor
         if ($section->is_archived) {
             return 'Earlier layouts';
         }
-        if ($page->kind === 'page' && (str_starts_with($section->key, 'footer') || in_array($section->key, ['nav', 'site_public', 'layout_portfolio']) || ($section->key === 'services' && $page->slug !== 'services'))) {
+        if ($page->kind === 'page' && (str_starts_with($section->key, 'footer') || in_array($section->key, ['nav', 'site_public', 'layout_portfolio']))) {
             return 'Shared website content';
         }
 
         return 'Page content';
+    }
+
+    /**
+     * Where a section that is not part of a website block is listed in a page editor, or null when it
+     * is hidden. Content the template no longer renders is kept in the database but not offered for
+     * editing, and the site-wide header and footer are edited from the Home page only.
+     */
+    public function category(PageSection $section, Page $page, string $anchor): ?string
+    {
+        return match ($this->group($section, $page)) {
+            'Page content' => $anchor === EditorSchema::SEO_ANCHOR ? EditorSchema::SEO_GROUP : null,
+            'Shared website content' => $page->slug === 'home' ? 'Shared website content' : null,
+            default => null,
+        };
+    }
+
+    /** Copies of a section, one per website anchor and editor part, each limited to its own fields. */
+    private function scopes(PageSection $section, Collection $fields): Collection
+    {
+        return $fields->groupBy(fn ($field) => $field['anchor'].'|'.EditorSchema::partKey($field), true)->map(function ($scoped) use ($section) {
+            $first = $scoped->first();
+            $copy = clone $section;
+            $copy->setAttribute('editor_anchor', $first['anchor']);
+            $copy->setAttribute('editor_part', EditorSchema::partKey($first));
+            $copy->setAttribute('editor_field_keys', $scoped->keys()->all());
+            $copy->setAttribute('editor_scope_title', $first['editor_part'] ?? $this->scopeTitle($section->key, $scoped->all()));
+
+            return $copy;
+        })->values();
+    }
+
+    /**
+     * The field holding a list item's name, for the quick "Edit title" form, or null when the items
+     * have no plain-text name.
+     */
+    public function titleField(string $module): ?string
+    {
+        $definition = config('content_modules.'.$module);
+        if (! ($definition['repeatable'] ?? false)) {
+            return null;
+        }
+        if (isset($definition['title_field'])) {
+            return $definition['title_field'];
+        }
+        $fields = $definition['fields'];
+        foreach (['title', 'name', 'heading', 'label'] as $key) {
+            if (($fields[$key]['type'] ?? null) === 'text') {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     /** Recompute editor membership without changing published order or visibility. */
@@ -116,16 +168,13 @@ class PageEditor
                 if ($this->group($section, $page) !== 'Page content') {
                     continue;
                 }
-                foreach (collect($schemas[$section->key])->whereIn('anchor', $anchors)->groupBy('anchor', true) as $anchor => $fields) {
-                    $copy = clone $section;
-                    $copy->setAttribute('editor_anchor', $anchor);
-                    $copy->setAttribute('editor_field_keys', $fields->keys()->all());
-                    $copy->setAttribute('editor_scope_title', $this->scopeTitle($section->key, $fields->all()));
+                $fields = collect($schemas[$section->key])->whereIn('anchor', $anchors);
+                foreach ($this->scopes($section, $fields) as $copy) {
                     $blockSections[$block->id]->push($copy);
-                    foreach ($fields as $key => $field) {
-                        if (! $block->trashed()) {
-                            $used[$section->key][$key] = true;
-                        }
+                }
+                if (! $block->trashed()) {
+                    foreach ($fields->keys() as $key) {
+                        $used[$section->key][$key] = true;
                     }
                 }
             }
@@ -138,16 +187,12 @@ class PageEditor
         }
         $otherSections = collect();
         foreach ($sections as $section) {
-            foreach (collect($schemas[$section->key])->except(array_keys($used[$section->key] ?? []))->groupBy('anchor', true) as $anchor => $fields) {
-                $copy = clone $section;
-                $copy->setAttribute('editor_anchor', $anchor);
-                $copy->setAttribute('editor_field_keys', $fields->keys()->all());
-                $copy->setAttribute('editor_scope_title', $this->scopeTitle($section->key, $fields->all()));
-                $group = $this->group($section, $page);
-                if ($group === 'Page content') {
-                    $group = $anchor === 'seo-settings' ? 'Page settings' : 'Earlier layouts';
+            foreach ($this->scopes($section, collect($schemas[$section->key])->except(array_keys($used[$section->key] ?? []))) as $copy) {
+                $category = $this->category($section, $page, $copy->editor_anchor);
+                if ($category === null) {
+                    continue;
                 }
-                $copy->setAttribute('editor_category', $group);
+                $copy->setAttribute('editor_category', $category);
                 $otherSections->push($copy);
             }
         }
@@ -156,7 +201,7 @@ class PageEditor
         foreach ([...array_values($blockSections), $otherSections] as $group) {
             foreach ($group as $section) {
                 $number = $seen[$section->key] ?? 0;
-                $section->setAttribute('editor_dom_id', 'section-'.$section->key.($number ? '-'.$section->editor_anchor.'-'.$number : ''));
+                $section->setAttribute('editor_dom_id', 'section-'.$section->key.($section->editor_part ? '-'.$section->editor_part : '').($number && ! $section->editor_part ? '-'.$section->editor_anchor.'-'.$number : ''));
                 $seen[$section->key] = $number + 1;
             }
         }
@@ -179,9 +224,13 @@ class PageEditor
                     $placement = $schema[explode('.', $field['path'])[0]];
                     $category = $placement['editor_group'];
                     if ($page && $this->group($section, $page) === 'Shared website content') {
+                        if ($page->slug !== 'home') {
+                            continue;
+                        }
                         $category = 'Shared website content / '.$section->editor_title;
-                    } elseif (! $placement['editor_used']) {
-                        $category = 'Earlier layouts / '.$section->editor_title;
+                    } elseif ($page && ! $placement['editor_used']) {
+                        // Not shown on the website: kept in the database, not offered for editing.
+                        continue;
                     }
                     $media[] = $field + ['entry' => $entry, 'section' => $section, 'category' => $category, 'role' => $isLogo ? 'Logo' : ucfirst($field['field']['type']), 'title' => $section->key === 'nav' && $field['path'] === 'img_media' ? 'Website logo' : Str::limit(strip_tags($title), 75)];
                 }

@@ -3,6 +3,7 @@
     <div class="card-body">
         <p class="text-muted">Choose the picture or video you want to change, then upload a replacement or select an existing file. Change and save one file at a time. Each Save button changes only that file.</p>
         <label class="form-label" for="page-media-search">Find an image, logo or video on this page</label><input id="page-media-search" class="form-control mb-4" placeholder="Search by section or item name" data-page-media-search>
+        @if(empty($pageMedia))<p class="text-muted mb-0">This page has no images or videos of its own. The website logo and browser icon are changed from the <a href="{{ route('admin.pages.show', 'home') }}#page-media">Home page</a>.</p>@endif
         @foreach(collect($pageMedia)->groupBy('category') as $category => $categoryMedia)
         <h3 class="h6 mt-4">{{ $category }}</h3>
         <div class="admin-page-media-grid">

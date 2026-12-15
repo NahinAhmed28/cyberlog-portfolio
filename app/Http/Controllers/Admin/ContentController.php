@@ -70,10 +70,10 @@ class ContentController extends Controller
 
         $definition['fields'] = app(EditorSchema::class)->fields($module, $definition['fields'], app(PageComposition::class)->source($page));
         if (request()->filled('section_anchor')) {
-            $selected = collect($definition['fields'])->where('anchor', request('section_anchor'))->all();
+            $selected = $this->scopedFields($definition['fields'], request('section_anchor'), request('section_part'));
             abort_unless($selected, 404, 'This content does not belong to the selected section.');
             $definition['fields'] = $selected;
-            $definition['title'] = app(PageEditor::class)->scopeTitle($module, $selected);
+            $definition['title'] = request()->filled('section_part') ? reset($selected)['editor_part'] : app(PageEditor::class)->scopeTitle($module, $selected);
         }
 
         return view('admin.content.edit', compact('module', 'definition', 'entry', 'data', 'media', 'page'));
@@ -122,7 +122,7 @@ class ContentController extends Controller
             $page = Page::where('slug', $request->input('page'))->firstOrFail();
             abort_unless($page->sections()->where('key', $module)->exists(), 422);
             $fields = app(EditorSchema::class)->fields($module, $definition['fields'], app(PageComposition::class)->source($page));
-            $selected = collect($fields)->where('anchor', $request->input('section_anchor'))->keys()->all();
+            $selected = array_keys($this->scopedFields($fields, $request->input('section_anchor'), $request->input('section_part')));
             abort_unless($selected, 422, 'This content does not belong to the selected section.');
             $existing = $entry->exists ? $entry->contentData($definition) : $this->registry->emptyRecord($definition);
             $input = array_replace(Arr::except($existing, $selected), Arr::only($input, $selected));
@@ -164,7 +164,32 @@ class ContentController extends Controller
             return redirect(route('admin.pages.show', $returnPage).'#page-media')->with('status', 'Media saved. Your website now uses this file.');
         }
 
-        return redirect()->route('admin.content.edit', [$module, $entry->id, 'page' => $request->input('page'), 'section_anchor' => $request->input('section_anchor')])->with('status', 'Content saved. Your changes are live on the public site.');
+        return redirect()->route('admin.content.edit', [$module, $entry->id, 'page' => $request->input('page'), 'section_anchor' => $request->input('section_anchor'), 'section_part' => $request->input('section_part')])->with('status', 'Content saved. Your changes are live on the public site.');
+    }
+
+    /** The fields of one website section, narrowed to one editor part when the section is split. */
+    private function scopedFields(array $fields, string $anchor, ?string $part): array
+    {
+        return collect($fields)->where('anchor', $anchor)
+            ->when(filled($part), fn ($fields) => $fields->filter(fn ($field) => EditorSchema::partKey($field) === $part))
+            ->all();
+    }
+
+    /** Rename a list item without opening (or resubmitting) its other fields. */
+    public function title(Request $request, string $module, int $id)
+    {
+        $definition = $this->registry->get($module);
+        $field = app(PageEditor::class)->titleField($module);
+        abort_unless($field, 404);
+        $request->validate(['title' => ['required', 'string', 'max:255'], 'version' => ['required', 'string']]);
+        $entry = ContentEntry::forModule($module)->newQuery()->findOrFail($id);
+        $data = $entry->contentData($definition);
+        $data[$field] = $request->input('title');
+        $request->merge(['data' => $data, 'sort_order' => $entry->sort_order, 'is_visible' => (int) $entry->is_visible]);
+        $request->request->remove('section_anchor');
+        $this->save($request, $module, $entry);
+
+        return back()->with('status', 'Title saved. Your change is live on the public site.');
     }
 
     public function destroy(string $module, int $id)

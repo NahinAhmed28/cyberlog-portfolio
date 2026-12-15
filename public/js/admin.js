@@ -195,6 +195,9 @@ document.querySelector('[data-page-search]')?.addEventListener('input', function
 
 (() => {
     let dragged;
+    // Typing in a quick-edit field must select text, not start dragging the item row.
+    document.addEventListener('focusin', event => { if (event.target.matches('input, textarea')) { const row = event.target.closest('[data-content-id]'); if (row) row.draggable = false; } });
+    document.addEventListener('focusout', event => { if (event.target.matches('input, textarea')) { const row = event.target.closest('[data-content-id]'); if (row) row.draggable = true; } });
     document.querySelectorAll('[data-content-id]').forEach(row => {
         row.addEventListener('dragstart', event => {event.stopPropagation(); dragged = row;});
         row.addEventListener('dragover', event => {if (dragged?.parentElement === row.parentElement) event.preventDefault();});

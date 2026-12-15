@@ -46,7 +46,7 @@ class AdminPageCategoriesTest extends TestCase
             'vapt_live_events' => ['vapt'],
             'shared_security_service_group' => ['offensive-security', 'defensive-security'],
             'shared_reviews' => ['soc', 'vapt'],
-            'services' => ['home', 'services', 'secure-code-review', 'offensive-security', 'defensive-security', 'contact'],
+            'services' => ['home', 'services', 'secure-code-review', 'contact'],
         ];
         foreach ($owners as $key => $slugs) {
             $this->assertEqualsCanonicalizing($slugs, PageSection::where('key', $key)->firstOrFail()->pages()->pluck('slug')->all(), $key);
