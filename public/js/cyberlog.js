@@ -1,31 +1,58 @@
-/* Background hero video (Career): keep it playing in a loop, muted, with an optional sound toggle. */
+/* Background hero video (Career): loops continuously with sound on by default.
+ * Browsers only allow sound once the visitor has interacted with the site. When sound is refused,
+ * the film keeps playing silently and its sound turns on at the first click, tap or key press. */
 (() => {
     const initialize = () => {
         document.querySelectorAll('video[data-hero-background]').forEach(video => {
             const hero = video.closest('header') || document;
             const toggle = hero.querySelector('[data-hero-sound]');
+            const label = toggle?.querySelector('span');
+            const icon = toggle?.querySelector('i');
+            const gestures = ['pointerdown', 'keydown', 'touchend'];
+            let chosen = false; // The visitor used the sound button: never override their choice.
+
+            const render = () => {
+                if (!toggle) return;
+                toggle.setAttribute('aria-pressed', String(!video.muted));
+                if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
+                if (icon) icon.className = 'fas ' + (video.muted ? 'fa-volume-xmark' : 'fa-volume-high');
+            };
             const play = () => {
                 const playback = video.play();
                 if (playback && typeof playback.catch === 'function') playback.catch(() => {});
             };
+            const playWithSound = () => {
+                video.muted = false;
+                render();
+                const playback = video.play();
+                if (!playback || typeof playback.catch !== 'function') return;
+                playback.catch(error => {
+                    if (error.name !== 'NotAllowedError') return;
+                    // Sound refused until the visitor interacts: keep the film running silently meanwhile.
+                    video.muted = true;
+                    render();
+                    play();
+                    gestures.forEach(type => document.addEventListener(type, unmuteOnGesture, { passive: true }));
+                });
+            };
+            function unmuteOnGesture(event) {
+                // The sound button handles its own click.
+                if (toggle && toggle.contains(event.target)) return;
+                gestures.forEach(type => document.removeEventListener(type, unmuteOnGesture));
+                if (!chosen) playWithSound();
+            }
 
-            video.muted = true;
             video.loop = true;
             // Some browsers pause background media in power-saving or after a tab switch; resume it.
             document.addEventListener('visibilitychange', () => { if (!document.hidden && video.paused) play(); });
-            // Autoplay can still be refused (data saver); start on the first interaction instead.
-            ['pointerdown', 'keydown', 'touchstart'].forEach(type => document.addEventListener(type, () => { if (video.paused) play(); }, { once: true, passive: true }));
-            play();
+            playWithSound();
 
-            if (!toggle) return;
-            const label = toggle.querySelector('span');
-            const icon = toggle.querySelector('i');
-            toggle.addEventListener('click', () => {
+            toggle?.addEventListener('click', () => {
+                chosen = true;
+                gestures.forEach(type => document.removeEventListener(type, unmuteOnGesture));
                 video.muted = !video.muted;
-                if (!video.muted && video.paused) play();
-                toggle.setAttribute('aria-pressed', String(!video.muted));
-                if (label) label.textContent = video.muted ? 'Sound on' : 'Sound off';
-                if (icon) icon.className = 'fas ' + (video.muted ? 'fa-volume-xmark' : 'fa-volume-high');
+                if (video.paused || !video.muted) play();
+                render();
             });
         });
     };
