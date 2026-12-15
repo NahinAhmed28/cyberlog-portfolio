@@ -576,14 +576,15 @@ section[id], header[id] { scroll-margin-top: 68px; }
 .cl-tag:nth-child(4) { animation-delay: 1.5s; }
 @keyframes clFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
-/* Background video hero (Career): the film covers the whole section behind the copy and loops. */
+/* Background video hero (Career): the film covers the whole section and loops at full brightness.
+   The person in the film sits right of centre, so the copy always stays in the left column. */
 .cl-hero--video-bg {
     display: flex;
     align-items: center;
     min-height: 100vh;
     min-height: 100svh;
-    padding-top: 8rem;
-    padding-bottom: 5rem;
+    padding-top: 7rem;
+    padding-bottom: 4rem;
     background: #000;
     isolation: isolate;
 }
@@ -600,9 +601,9 @@ section[id], header[id] { scroll-margin-top: 68px; }
     display: block;
     width: 100%;
     height: 100%;
-    /* Fill the section and crop the edges; the video keeps its own aspect ratio. */
+    /* Fill the section without stretching; on wide screens keep the face (upper half) in frame. */
     object-fit: cover;
-    object-position: center;
+    object-position: 50% 28%;
 }
 .cl-hero-film iframe {
     /* An embedded player cannot crop itself: size a 16:9 frame large enough to cover the section. */
@@ -614,24 +615,77 @@ section[id], header[id] { scroll-margin-top: 68px; }
     border: 0;
     transform: translate(-50%, -50%);
 }
+/* A soft shade only behind the left column, for legible white text on the bright wall;
+   it fades out before the person, so the right of the film is shown untouched. */
 .cl-hero-film-shade {
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(5, 12, 23, .86) 0%, rgba(5, 12, 23, .6) 50%, rgba(5, 12, 23, .3) 100%),
-        linear-gradient(180deg, rgba(5, 12, 23, .35) 0%, rgba(5, 12, 23, 0) 30%, rgba(5, 12, 23, .75) 100%);
+    background: linear-gradient(90deg, rgba(5, 12, 23, .74) 0%, rgba(5, 12, 23, .5) 26%, rgba(5, 12, 23, .16) 42%, rgba(5, 12, 23, 0) 51%);
 }
 .cl-hero-copy-over {
     position: relative;
 }
-.cl-hero--video-bg .cl-hero-heading,
-.cl-hero--video-bg .lead {
-    text-shadow: 0 2px 18px rgba(0, 0, 0, .55);
+.cl-hero--video-bg .cl-hero-copy-left {
+    width: 46%;
+    max-width: 640px;
+}
+.cl-hero--video-bg .cl-hero-copy-left > * {
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+.cl-hero--video-bg .section-eyebrow {
+    font-size: clamp(.62rem, 1.05vw, .85rem);
+    margin-bottom: clamp(.35rem, 1.2vw, 1rem) !important;
+}
+.cl-hero--video-bg .cl-hero-heading {
+    margin-left: 0;
+    font-size: clamp(1.2rem, 4.1vw, 3.6rem);
+    line-height: 1.06;
+    text-wrap: balance;
+    margin-bottom: clamp(.4rem, 1.2vw, 1rem) !important;
 }
 .cl-hero--video-bg .lead {
-    color: rgba(255, 255, 255, .85) !important;
+    font-size: clamp(.72rem, 1.3vw, 1.2rem);
+    line-height: 1.5;
+    color: rgba(255, 255, 255, .92) !important;
+    margin-bottom: clamp(.6rem, 1.8vw, 1.5rem) !important;
+}
+.cl-hero--video-bg .cl-hero-heading,
+.cl-hero--video-bg .lead,
+.cl-hero--video-bg .section-eyebrow {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 2px 16px rgba(0, 0, 0, .45);
+}
+.cl-hero--video-bg .cl-nav-cta.btn-xl {
+    font-size: clamp(.75rem, 1.25vw, 1.25rem);
+    padding: clamp(.45rem, .9vw, 1rem) clamp(.8rem, 1.8vw, 1.75rem);
+}
+/* Below desktop width the hero follows a wider ratio instead of the full screen height, so the
+   film is cropped less and the person stays visible to the right of the copy. */
+@media (max-width: 991.98px) {
+    .cl-hero--video-bg {
+        min-height: auto;
+        aspect-ratio: 4 / 3;
+        padding-top: 5rem;
+        padding-bottom: 2rem;
+    }
+    .cl-hero--video-bg .cl-hero-copy-left {
+        width: 48%;
+    }
+}
+@media (max-width: 575.98px) {
+    .cl-hero--video-bg {
+        aspect-ratio: 1 / 1;
+        padding-top: 4.5rem;
+        padding-bottom: 1.25rem;
+    }
+    .cl-hero--video-bg .cl-hero-copy-left {
+        width: 50%;
+    }
+    .cl-hero-film-shade {
+        background: linear-gradient(90deg, rgba(5, 12, 23, .78) 0%, rgba(5, 12, 23, .5) 34%, rgba(5, 12, 23, 0) 52%);
+    }
 }
 .cl-hero-sound {
     position: absolute;

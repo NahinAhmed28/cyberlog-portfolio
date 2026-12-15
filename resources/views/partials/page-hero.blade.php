@@ -19,7 +19,7 @@
     @endif
     <div class="container {{ $hasVideoBackground ? 'cl-hero-copy-over' : 'py-5' }}">
         <div class="row align-items-center g-5 {{ $isCentered ? 'justify-content-center text-center' : '' }}">
-            <div class="{{ $hasVideoBackground ? 'col-lg-9 col-xl-8' : ($isCentered ? 'col-lg-9' : 'col-lg-7') }}">
+            <div class="{{ $hasVideoBackground ? 'cl-hero-copy-left' : ($isCentered ? 'col-lg-9' : 'col-lg-7') }}">
                 @isset($eyebrow)
                     <p class="section-eyebrow mb-3 {{ $isCentered ? 'text-center' : '' }}">{{ $eyebrow }}</p>
                 @endisset
