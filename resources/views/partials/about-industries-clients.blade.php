@@ -167,9 +167,6 @@
         width: 84%;
         height: 84%;
         object-fit: contain;
-        filter: grayscale(1) brightness(1.45);
-        opacity: .72;
-        transition: opacity .24s var(--ease), filter .24s var(--ease);
     }
     .cl-trusted-logo b {
         display: none;
@@ -184,10 +181,6 @@
     .cl-trusted-logo img[src=""] + b,
     .cl-trusted-logo img:not([src]) + b {
         display: block;
-    }
-    .cl-trusted-client:hover img {
-        filter: none;
-        opacity: 1;
     }
     .cl-trusted-client > strong {
         max-width: 100%;

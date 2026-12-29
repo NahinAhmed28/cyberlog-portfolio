@@ -46,7 +46,7 @@
             <div class="col-6 col-xl-3">
                 <div class="cl-foot-head">{{ content('footer', 'div_text_4') }}</div>
                 <p class="text-muted mb-2"><i class="{{ content('footer', 'icon') }}"></i>{{ content('footer', 'paragraph') }}</p>
-                <p class="text-muted mb-2"><i class="{{ content('footer', 'icon_2') }}"></i><a class="link-light text-decoration-none" href="{{ gmail_compose_url(content('footer', 'link_label_12')) }}" target="_blank" rel="noopener">{{ content('footer', 'link_label_12') }}</a></p>
+                <p class="text-muted mb-2"><i class="{{ content('footer', 'icon_2') }}"></i><a class="link-light text-decoration-none" href="{{ route('contact') }}#contact-form">{{ content('footer', 'link_label_12') }}</a></p>
                 <p class="text-muted mb-2"><i class="{{ content('footer', 'icon_3') }}"></i>{{ content('footer', 'paragraph_2') }}</p>
                 <p class="text-muted mb-3"><i class="{{ content('footer', 'icon_4') }}"></i><a href="{{ content('footer', 'a_href_2') }}" target="_blank">{{ content('footer', 'link_label_13') }}</a></p>
                 <p class="text-muted mb-3">{{ content('footer', 'paragraph_3') }}</p>

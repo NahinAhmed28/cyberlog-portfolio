@@ -11,7 +11,7 @@
                 </p>
                 <ul class="list-unstyled" data-reveal>
                     <li class="mb-2 text-muted"><i class="{{ content('soc_expert', 'icon') }}"></i>{{ content('soc_expert', 'list_text') }}</li>
-                    <li class="mb-2 text-muted"><i class="{{ content('soc_expert', 'icon_2') }}"></i><a class="link-light text-decoration-none" href="{{ content('soc_expert', 'a_href') }}">{{ content('soc_expert', 'link_label') }}</a></li>
+                    <li class="mb-2 text-muted"><i class="{{ content('soc_expert', 'icon_2') }}"></i><a class="link-light text-decoration-none" href="#talk-to-expert">{{ content('soc_expert', 'link_label') }}</a></li>
                     <li class="mb-2 text-muted"><i class="{{ content('soc_expert', 'icon_3') }}"></i>{{ content('soc_expert', 'list_text_2') }}</li>
                 </ul>
             </div>

@@ -14,7 +14,7 @@
                 <p class="text-muted mb-4">{{ content('page_contact', 'paragraph_2') }}</p>
                 <ul class="list-unstyled">
                     <li class="mb-3"><i class="{{ content('page_contact', 'icon') }}"></i>{{ content('page_contact', 'list_text') }}</li>
-                    <li class="mb-3"><i class="{{ content('page_contact', 'icon_2') }}"></i><a class="text-decoration-none" href="{{ gmail_compose_url(content('page_contact', 'link_label')) }}" target="_blank" rel="noopener">{{ content('page_contact', 'link_label') }}</a></li>
+                    <li class="mb-3"><i class="{{ content('page_contact', 'icon_2') }}"></i><a class="text-decoration-none" href="#contact-form">{{ content('page_contact', 'link_label') }}</a></li>
                     <li class="mb-3"><i class="{{ content('page_contact', 'icon_3') }}"></i>{{ content('page_contact', 'list_text_2') }}</li>
                 </ul>
                 <div class="d-flex gap-2">
